@@ -1,0 +1,35 @@
+version: "3.9"
+services:
+  rest_server:
+    build:
+      context: ./rest_server
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/add"]
+      interval: 2s
+      retries: 10
+      start_period: 5s
+
+  grpc_server:
+    build:
+      context: ./grpc_server
+      dockerfile: Dockerfile
+    ports:
+      - "50051:50051"
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50051"]
+      interval: 2s
+      retries: 10
+      start_period: 5s
+
+  benchmark_client:
+    build:
+      context: ./benchmark
+      dockerfile: Dockerfile
+    depends_on:
+      rest_server:
+        condition: service_healthy
+      grpc_server:
+        condition: service_healthy
